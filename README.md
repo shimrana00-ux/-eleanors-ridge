@@ -1,4 +1,4 @@
-# -eleanors-ridge
+# eleanors-ridge
 # Eleanor's Ridge
 A deterministic Python tool that audits Excel workbooks and catches dangerous changes between versions.
 
