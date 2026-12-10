@@ -1,15 +1,18 @@
 # -eleanors-ridge
-# Option Sandbox
-An interactive, single-file browser visualizer for Covered Call strategies.
+# Eleanor's Ridge
+A deterministic Python tool that audits Excel workbooks and catches dangerous changes between versions.
 
-## What it does
-Retail traders often don't realize that selling covered calls caps their upside. This tool lets you drag a slider to simulate the stock price at expiration and instantly see your Maximum Profit, Break-even, and Annualized Return on Capital (ROC).
+## What it catches
+Financial models are often manipulated to "balance" by replacing formulas with hardcoded numbers (plugs). Eleanor's Ridge flags:
+- `formula_to_value` plugs
+- `range_extent_changed` (a SUM range that drops a row)
+- `hardcoded_constants_changed` (e.g., changing a tax rate from 1.05 to 1.03)
+- `pattern_break` (detects when a literal is surrounded by formulas)
 
 ## How to use
-No installation required.
-1. Download `index.html`.
-2. Double-click it to open in any web browser.
-3. Drag the slider to simulate price changes.
-
-## Tech Stack
-Pure HTML, CSS, JavaScript, and Plotly.js.
+1. `pip install openpyxl`
+2. Run the script:
+```python
+from analyzer import diff_workbooks, _verdict
+findings = diff_workbooks("v1.xlsx", "v2.xlsx")
+print(_verdict(findings))
