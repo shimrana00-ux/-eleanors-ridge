@@ -1,3 +1,267 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#09101c"><meta name="description" content="A private, in-browser CSV audit workspace. Detect duplicate rows, missing fields, suspicious negatives and numeric outliers without uploading your data."><title>Eleanor Ridge · Spreadsheet Audit — Shimran Labs</title><style>
-:root{color-scheme:dark;--bg:#09101c;--panel:#121e31;--line:#2b3e59;--cyan:#66e5ff;--violet:#a995ff;--text:#f3f7ff;--muted:#9aacc5}*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 80% -20%,#263e6b 0,transparent 45%),var(--bg);color:var(--text);font:15px/1.5 Inter,system-ui,sans-serif}.shell{max-width:1080px;margin:auto;padding:28px 20px 60px}.brand{font-size:11px;letter-spacing:.2em;color:var(--cyan);font-weight:900}.hero{padding:42px 0 22px}.hero h1{font-size:clamp(34px,6vw,56px);line-height:1;letter-spacing:-.06em;margin:0}.hero p{color:var(--muted);max-width:720px}.layout{display:grid;grid-template-columns:minmax(260px,.8fr) minmax(0,1.2fr);gap:16px}.panel{background:linear-gradient(145deg,#142139,#0f192a);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:0 20px 55px #0003}.panel h2{font-size:14px;margin:0 0 14px}.field{display:grid;gap:6px;margin-bottom:12px}.field label{font-size:11px;color:var(--muted);font-weight:700}.field input,.field textarea,.field select{width:100%;background:#0b1423;border:1px solid var(--line);border-radius:10px;color:var(--text);padding:11px 12px;font:inherit;outline:none}.field input:focus,.field textarea:focus,.field select:focus{border-color:var(--cyan)}textarea{min-height:110px;resize:vertical}.btn{border:1px solid #5bcde866;background:linear-gradient(135deg,#1b3651,#18233a);color:var(--text);padding:10px 13px;border-radius:10px;font:700 12px inherit;cursor:pointer}.btn.primary{background:linear-gradient(135deg,#66e5ff,#a995ff);color:#08111d;border:0}.btn:hover{border-color:var(--cyan);filter:brightness(1.08)}.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.item{padding:13px;border:1px solid var(--line);border-radius:13px;background:#0d1727;margin-bottom:9px}.item h3{font-size:13px;margin:0 0 5px}.item p{font-size:12px;color:var(--muted);margin:0 0 8px;overflow-wrap:anywhere}.muted{color:var(--muted);font-size:12px}.stat{background:#0b1423;border:1px solid var(--line);padding:10px 13px;border-radius:11px;display:inline-block;margin:0 7px 8px 0}.stat b{font-size:20px;display:block}.stat small{font-size:9px;color:var(--muted);letter-spacing:.12em;text-transform:uppercase}.status{color:var(--cyan);font-size:12px;min-height:22px;margin-top:10px}canvas{width:100%;height:260px;background:#0b1423;border:1px solid var(--line);border-radius:12px}table{width:100%;border-collapse:collapse;font-size:12px}td,th{border-bottom:1px solid var(--line);padding:8px;text-align:left}footer{margin-top:30px;padding-top:14px;border-top:1px solid var(--line);color:#7287a4;font-size:11px}@media(max-width:760px){.layout{grid-template-columns:1fr}.shell{padding:20px 14px 45px}.hero{padding-top:34px}}
-</style></head><body><main class="shell"><div class="brand">SHIMRAN LABS / PRODUCT STUDIO</div><section class="hero"><h1>Eleanor Ridge · Spreadsheet Audit</h1><p>A private, in-browser CSV audit workspace. Detect duplicate rows, missing fields, suspicious negatives and numeric outliers without uploading your data.</p></section><section class="panel"><div class="row"><label class="btn">Import CSV<input id="file" type="file" accept=".csv,text/csv" hidden></label><button class="btn" id="sample">Load sample data</button><button class="btn" id="export">Export audit report</button></div><p class="muted">CSV only in this preview. Files are processed locally in your browser; no workbook is sent to a server.</p><div id="stats"></div><div class="layout"><section class="panel"><h2>Audit findings</h2><div id="findings" class="muted">Upload a CSV or load the sample to begin.</div></section><section class="panel"><h2>Data preview</h2><div style="overflow:auto;max-height:420px" id="preview"></div></section></div><div class="status" id="status"></div></section><footer>© 2026 Shimran Labs · Independent browser experience</footer></main><script>let rows=[],report=[];const $=id=>document.getElementById(id);function parseCSV(t){const out=[];let row=[],v='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(c==='"'&&q&&t[i+1]==='"'){v+='"';i++}else if(c==='"')q=!q;else if(c===','&&!q){row.push(v);v=''}else if((c==='\n'||c==='\r')&&!q){if(c==='\r'&&t[i+1]==='\n')i++;row.push(v);out.push(row);row=[];v=''}else v+=c}row.push(v);if(row.some(x=>x!==''))out.push(row);return out}function audit(){report=[];if(rows.length<2){$('findings').textContent='No data rows found.';return}const headers=rows[0],data=rows.slice(1),seen=new Set(),duplicates=[],missing=[],negatives=[],nums=headers.map((h,i)=>({h,i,vals:data.map(r=>Number(r[i])).filter((n,j)=>r[i]?.trim()!==''&&Number.isFinite(n))})).filter(x=>x.vals.length>2);data.forEach((r,i)=>{if(r.every(x=>!x.trim()))report.push('Blank row '+(i+2));const key=JSON.stringify(r);if(seen.has(key))duplicates.push(i+2);seen.add(key);r.forEach((v,j)=>{if(!v.trim())missing.push('Row '+(i+2)+', '+(headers[j]||'Column '+(j+1)))})});if(duplicates.length)report.push(duplicates.length+' duplicate row(s): '+duplicates.join(', '));if(missing.length)report.push(missing.length+' empty cell(s): '+missing.slice(0,12).join('; ')+(missing.length>12?'…':''));nums.forEach(x=>{const avg=x.vals.reduce((a,b)=>a+b,0)/x.vals.length,sd=Math.sqrt(x.vals.reduce((a,b)=>a+(b-avg)**2,0)/x.vals.length);const neg=x.vals.filter(n=>n<0);if(neg.length)report.push('Negative values in '+x.h+': '+neg.length);const out=x.vals.filter(n=>sd&&Math.abs(n-avg)>3*sd);if(out.length)report.push('Potential outliers in '+x.h+': '+out.length)});if(!report.length)report.push('No obvious structural issues detected. Review business rules and source accuracy manually.');$('stats').innerHTML='<div class="stat"><b>'+data.length+'</b><small>Rows</small></div><div class="stat"><b>'+headers.length+'</b><small>Columns</small></div><div class="stat"><b>'+report.length+'</b><small>Findings</small></div>';$('findings').innerHTML=report.map(x=>'<div class="item"><p>'+x.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]))+'</p></div>').join('');$('preview').innerHTML='<table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+data.slice(0,80).map(r=>'<tr>'+headers.map((h,i)=>'<td>'+(r[i]||'')+'</td>').join('')+'</tr>').join('')+'</tbody></table>'}$('file').onchange=async e=>{const t=await e.target.files[0].text();rows=parseCSV(t);audit();$('status').textContent='Processed '+e.target.files[0].name+' locally.'};$('sample').onclick=()=>{rows=parseCSV('Vendor,Amount,Date,Reference\nNorthwind,125.00,2026-01-04,A-100\nContoso,-45.00,2026-01-05,A-101\nNorthwind,125.00,2026-01-04,A-100\nFabrikam,,2026-01-06,A-102\nTailspin,9800.00,2026-01-07,A-103');audit();$('status').textContent='Sample loaded.'};$('export').onclick=()=>{const b=new Blob([['Eleanor Ridge Audit Report','',...report].join('\n')],{type:'text/plain'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='eleanor-ridge-audit.txt';a.click();URL.revokeObjectURL(a.href)};</script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Eleanor Ridge — spreadsheet audit by Shimran Alam</title>
+<meta name="description" content="Paste or upload a CSV and get a plain-language audit: missing values, duplicate rows, outliers, type mix-ups, and column totals. Runs entirely in your browser.">
+<style>
+  :root{--ink:#23201c;--bg:#f4f1ea;--card:#fffefa;--line:#ddd5c4;--ridge:#5b4a8a;--bad:#a83226;--ok:#1e6b4a}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:'Iowan Old Style',Palatino,Georgia,serif;background:var(--bg);color:var(--ink)}
+  .wrap{max-width:940px;margin:0 auto;padding:2.2rem 1.25rem 3rem}
+  h1{margin:0;font-size:2.2rem;letter-spacing:-.01em}
+  h1 .ridge{color:var(--ridge)}
+  .sub{color:#5c5546;line-height:1.6;max-width:66ch}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:1.15rem 1.25rem;margin-top:1.25rem}
+  h2{margin:.1rem 0 .8rem;font-size:1.1rem}
+  textarea{width:100%;min-height:150px;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.88rem;padding:.7rem;border:1px solid var(--line);border-radius:10px;background:#fff}
+  .toolbar{display:flex;gap:.6rem;flex-wrap:wrap;align-items:center;margin-top:.8rem}
+  button{font:inherit;cursor:pointer;border-radius:9px;border:1px solid var(--line);background:#fff;padding:.55rem 1rem}
+  button.primary{background:var(--ridge);border-color:var(--ridge);color:#fff;font-weight:600}
+  button:disabled{opacity:.45;cursor:default}
+  input[type=file]{font:inherit}
+  .summary{display:grid;grid-template-columns:repeat(4,1fr);gap:.9rem}
+  @media(max-width:680px){.summary{grid-template-columns:repeat(2,1fr)}}
+  .sum{border-top:3px solid var(--ridge);padding-top:.45rem}
+  .sum b{display:block;font-size:1.5rem}
+  .sum span{font-size:.76rem;text-transform:uppercase;letter-spacing:.07em;color:#6e6552}
+  ul.findings{line-height:1.65;padding-left:1.2rem}
+  .sev{font-weight:700}
+  .sev.high{color:var(--bad)} .sev.med{color:#9a5b12} .sev.low{color:#6e6552}
+  table{width:100%;border-collapse:collapse;font-size:.93rem}
+  th{text-align:left;font-size:.74rem;text-transform:uppercase;letter-spacing:.07em;color:#6e6552;padding:.4rem;border-bottom:2px solid var(--line)}
+  td{padding:.5rem .4rem;border-bottom:1px solid var(--line)}
+  .scroll{overflow-x:auto}
+  .clean{color:var(--ok);font-weight:600}
+  footer{color:#6e6552;font-size:.92rem;line-height:1.6;margin-top:2rem}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Eleanor <span class="ridge">Ridge</span></h1>
+  <p class="sub">A spreadsheet audit you can run on the spot. Paste CSV data or choose a CSV file, and Eleanor Ridge checks it for missing values, duplicate rows, numbers that look like outliers, columns where the data type keeps changing, and column totals. The whole audit runs in this browser tab — your file is never uploaded anywhere. By Shimran Alam.</p>
+
+  <section class="card" aria-label="CSV input">
+    <h2>1. Give it a spreadsheet (CSV)</h2>
+    <textarea id="csvText" spellcheck="false" placeholder="name,amount,date&#10;Rent,1450,2026-12-01&#10;Groceries,86.40,2026-12-03"></textarea>
+    <div class="toolbar">
+      <input type="file" id="csvFile" accept=".csv,text/csv,text/plain" aria-label="Upload a CSV file">
+      <button type="button" id="sampleBtn">Try sample data</button>
+      <button type="button" class="primary" id="runBtn">Run audit</button>
+    </div>
+    <p id="inputNote" style="color:#6e6552"></p>
+  </section>
+
+  <section class="card" id="reportCard" aria-label="Audit report" style="display:none">
+    <h2>2. Audit report</h2>
+    <div class="summary">
+      <div class="sum"><span>Data rows</span><b id="sRows">0</b></div>
+      <div class="sum"><span>Columns</span><b id="sCols">0</b></div>
+      <div class="sum"><span>Findings</span><b id="sFind">0</b></div>
+      <div class="sum"><span>Missing cells</span><b id="sMiss">0</b></div>
+    </div>
+    <div id="findingsBox"></div>
+    <h2 style="margin-top:1.4rem">Column profile &amp; totals</h2>
+    <div class="scroll" id="profileBox"></div>
+    <div class="toolbar">
+      <button type="button" id="downloadBtn" disabled>Download report (.txt)</button>
+    </div>
+  </section>
+
+  <footer>
+    <p>This is a client-side demo audit: it reads CSV only (export Excel or Sheets files to CSV first), and its checks are heuristics, not a substitute for reviewing the numbers yourself. Nothing you paste or open here leaves your device.</p>
+    <p>© 2026 Shimran Alam</p>
+  </footer>
+</div>
+<script>
+(function(){
+  "use strict";
+  var $=function(id){return document.getElementById(id)};
+  var lastReport="";
+
+  // Small CSV parser: handles quoted fields, embedded commas/newlines, CRLF.
+  function parseCSV(text){
+    var rows=[],row=[],field="",inQuotes=false,i,c;
+    text=text.replace(/^\uFEFF/,"");
+    for(i=0;i<text.length;i++){
+      c=text[i];
+      if(inQuotes){
+        if(c==='"'){
+          if(text[i+1]==='"'){field+='"';i++}else{inQuotes=false}
+        }else{field+=c}
+      }else if(c==='"'&&field===""){
+        inQuotes=true;
+      }else if(c===","){
+        row.push(field);field="";
+      }else if(c==="\n"||c==="\r"){
+        if(c==="\r"&&text[i+1]==="\n")i++;
+        row.push(field);field="";rows.push(row);row=[];
+      }else{field+=c}
+    }
+    if(field!==""||row.length){row.push(field);rows.push(row)}
+    return rows.filter(function(r){return r.length>1||(r[0]&&r[0].trim()!=="")});
+  }
+
+  function num(v){
+    var t=String(v).trim().replace(/[$,]/g,"").replace(/%$/,"");
+    if(t===""||!/^-?\d*\.?\d+$/.test(t))return null;
+    var n=parseFloat(t); return isFinite(n)?n:null;
+  }
+  function esc(t){return String(t).replace(/[&<>"']/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]})}
+  function fmt(n){return n.toLocaleString(undefined,{maximumFractionDigits:2})}
+
+  function audit(text){
+    var rows=parseCSV(text);
+    if(rows.length<2)return{error:"I need a header row plus at least one data row. Check the CSV and try again."};
+    var header=rows[0].map(function(h,i){return h.trim()||("Column "+(i+1))});
+    var data=rows.slice(1);
+    var cols=header.length;
+    var findings=[]; // {sev, text}
+    var missingTotal=0;
+
+    // Ragged rows
+    var ragged=data.filter(function(r){return r.length!==cols}).length;
+    if(ragged)findings.push({sev:"high",text:ragged+" row(s) have a different number of fields than the "+cols+"-column header — a stray comma or missing value is likely shifting data sideways."});
+
+    // Duplicate rows (exact match)
+    var seen={},dupes=0,dupeExamples=[];
+    data.forEach(function(r,idx){
+      var key=r.join("\u0001");
+      if(seen[key]!==undefined){dupes++;if(dupeExamples.length<3)dupeExamples.push("row "+(idx+2)+" repeats row "+(seen[key]+2))}
+      else seen[key]=idx;
+    });
+    if(dupes)findings.push({sev:"med",text:dupes+" duplicate row(s) found ("+dupeExamples.join("; ")+"). Duplicates double-count in any total."});
+
+    // Duplicate / blank headers
+    var hSeen={},hDup=[];
+    header.forEach(function(h){if(hSeen[h])hDup.push(h);hSeen[h]=true});
+    if(hDup.length)findings.push({sev:"med",text:"Repeated column name(s): "+hDup.join(", ")+". Repeated headers break lookups and imports."});
+
+    var profiles=[];
+    for(var c=0;c<cols;c++){
+      var cells=data.map(function(r){return (r[c]===undefined?"":String(r[c])).trim()});
+      var missing=cells.filter(function(v){return v===""}).length;
+      missingTotal+=missing;
+      var present=cells.filter(function(v){return v!==""});
+      var nums=[],nonNum=[];
+      present.forEach(function(v){var n=num(v);if(n===null)nonNum.push(v);else nums.push(n)});
+      var isNumeric=present.length>0&&nums.length/present.length>=0.8;
+      var prof={name:header[c],missing:missing,type:"text",total:null,min:null,max:null,avg:null,unique:new Set(present).size};
+
+      if(missing>0){
+        var pct=Math.round(missing/data.length*100);
+        findings.push({sev:pct>=25?"high":"low",text:'Column "'+header[c]+'" is missing '+missing+" of "+data.length+" values ("+pct+"%)."});
+      }
+      if(isNumeric&&nonNum.length){
+        findings.push({sev:"med",text:'Column "'+header[c]+'" is mostly numbers but contains '+nonNum.length+' non-numeric value(s), e.g. "'+nonNum.slice(0,3).join('", "')+'". Type mix-ups like these silently drop out of sums.'});
+      }
+      if(nums.length&&nums.length===present.length||isNumeric){
+        prof.type="number";
+        prof.total=nums.reduce(function(a,b){return a+b},0);
+        prof.min=Math.min.apply(null,nums);
+        prof.max=Math.max.apply(null,nums);
+        prof.avg=prof.total/nums.length;
+        // Outliers via IQR
+        if(nums.length>=8){
+          var sorted=nums.slice().sort(function(a,b){return a-b});
+          var q=function(p){return sorted[Math.floor(p*(sorted.length-1))]};
+          var q1=q(.25),q3=q(.75),iqr=q3-q1;
+          if(iqr>0){
+            var loF=q1-1.5*iqr,hiF=q3+1.5*iqr;
+            var out=nums.filter(function(n){return n<loF||n>hiF});
+            if(out.length)findings.push({sev:"med",text:'Column "'+header[c]+'" has '+out.length+" numeric outlier(s) outside the usual range ("+fmt(loF)+" to "+fmt(hiF)+"), e.g. "+out.slice(0,3).map(fmt).join(", ")+". Check for extra zeros or misplaced decimals."});
+          }
+        }
+        if(prof.min<0&&prof.max>0){
+          var negs=nums.filter(function(n){return n<0}).length;
+          findings.push({sev:"low",text:'Column "'+header[c]+'" mixes '+negs+" negative value(s) with positives — fine for refunds/credits, worth a look otherwise."});
+        }
+      }
+      profiles.push(prof);
+    }
+
+    return{header:header,rowCount:data.length,findings:findings,profiles:profiles,missingTotal:missingTotal};
+  }
+
+  function render(res){
+    if(res.error){$("inputNote").textContent=res.error;$("reportCard").style.display="none";return}
+    $("inputNote").textContent="";
+    $("reportCard").style.display="block";
+    $("sRows").textContent=res.rowCount;
+    $("sCols").textContent=res.header.length;
+    $("sFind").textContent=res.findings.length;
+    $("sMiss").textContent=res.missingTotal;
+
+    var order={high:0,med:1,low:2};
+    var sorted=res.findings.slice().sort(function(a,b){return order[a.sev]-order[b.sev]});
+    $("findingsBox").innerHTML=sorted.length
+      ? '<ul class="findings">'+sorted.map(function(f){
+          return '<li><span class="sev '+f.sev+'">'+({high:"Fix first",med:"Worth checking",low:"Minor"})[f.sev]+":</span> "+esc(f.text)+"</li>";
+        }).join("")+"</ul>"
+      : '<p class="clean">No problems found — no missing values, duplicates, outliers, or type mix-ups in this data.</p>';
+
+    $("profileBox").innerHTML="<table><thead><tr><th>Column</th><th>Type</th><th>Missing</th><th>Unique</th><th>Total</th><th>Average</th><th>Min</th><th>Max</th></tr></thead><tbody>"+
+      res.profiles.map(function(p){
+        return "<tr><td><strong>"+esc(p.name)+"</strong></td><td>"+p.type+"</td><td>"+p.missing+"</td><td>"+p.unique+"</td><td>"+
+          (p.total===null?"—":fmt(p.total))+"</td><td>"+(p.avg===null?"—":fmt(p.avg))+"</td><td>"+
+          (p.min===null?"—":fmt(p.min))+"</td><td>"+(p.max===null?"—":fmt(p.max))+"</td></tr>";
+      }).join("")+"</tbody></table>";
+
+    var lines=["Eleanor Ridge — spreadsheet audit","By Shimran Alam","",
+      "Rows: "+res.rowCount+"  Columns: "+res.header.length+"  Missing cells: "+res.missingTotal,"",
+      "Findings ("+sorted.length+"):"];
+    if(sorted.length)sorted.forEach(function(f){lines.push("- ["+f.sev+"] "+f.text)});
+    else lines.push("- None. No missing values, duplicates, outliers, or type mix-ups found.");
+    lines.push("","Column profile:");
+    res.profiles.forEach(function(p){
+      lines.push("- "+p.name+" ("+p.type+"): missing "+p.missing+", unique "+p.unique+
+        (p.total===null?"":", total "+fmt(p.total)+", average "+fmt(p.avg)+", min "+fmt(p.min)+", max "+fmt(p.max)));
+    });
+    lines.push("","Generated locally in the browser; no data was uploaded.");
+    lastReport=lines.join("\n");
+    $("downloadBtn").disabled=false;
+  }
+
+  $("runBtn").addEventListener("click",function(){render(audit($("csvText").value))});
+  $("csvFile").addEventListener("change",function(){
+    var f=this.files&&this.files[0]; if(!f)return;
+    var reader=new FileReader();
+    reader.onload=function(){
+      $("csvText").value=String(reader.result||"");
+      $("inputNote").textContent="Loaded "+f.name+" ("+f.size.toLocaleString()+" bytes) into the box above. Hit Run audit.";
+    };
+    reader.onerror=function(){$("inputNote").textContent="That file could not be read. Try pasting the CSV instead."};
+    reader.readAsText(f);
+  });
+  $("sampleBtn").addEventListener("click",function(){
+    $("csvText").value=[
+      "date,category,amount,note",
+      "2026-12-01,Rent,1450,December rent",
+      "2026-12-03,Groceries,86.40,",
+      "2026-12-03,Groceries,86.40,",
+      "2026-12-05,Utilities,142.18,Electric",
+      "2026-12-07,Transport,38,Metro card",
+      "2026-12-09,Groceries,64.25,",
+      "2026-12-11,Dining,52.90,",
+      "2026-12-12,Utilities,1390.00,Electric - check this",
+      "2026-12-14,Transport,,Metro card",
+      "2026-12-16,Software,12.99,Notes app",
+      "2026-12-18,Groceries,71.10,",
+      "2026-12-20,Dining,pending,Team lunch"
+    ].join("\n");
+    $("inputNote").textContent="Sample data loaded — it has a duplicate row, a missing amount, an outlier, and a text value in a numeric column on purpose.";
+  });
+  $("downloadBtn").addEventListener("click",function(){
+    if(!lastReport)return;
+    var blob=new Blob([lastReport],{type:"text/plain"});
+    var a=document.createElement("a");
+    a.href=URL.createObjectURL(blob);
+    a.download="eleanor-ridge-audit-report.txt";
+    document.body.appendChild(a);a.click();a.remove();
+    setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
+  });
+})();
+</script>
+</body>
+</html>
