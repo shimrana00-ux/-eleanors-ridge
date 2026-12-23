@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Eleanor Ridge — spreadsheet audit by Shimran Alam</title>
+<title>Frame Perfect Finds | Spreadsheet Auditor</title>
 <meta name="description" content="Paste or upload a CSV and get a plain-language audit: missing values, duplicate rows, outliers, type mix-ups, and column totals. Runs entirely in your browser.">
 <style>
   :root{--ink:#23201c;--bg:#f4f1ea;--card:#fffefa;--line:#ddd5c4;--ridge:#5b4a8a;--bad:#a83226;--ok:#1e6b4a}
@@ -82,7 +82,7 @@ tbody tr:hover{background-color:rgba(91,74,138,0.08)}
 <body>
 <div class="wrap">
   <h1>Eleanor <span class="ridge">Ridge</span></h1>
-  <p class="sub">A spreadsheet audit you can run on the spot. Paste CSV data or choose a CSV file, and Eleanor Ridge checks it for missing values, duplicate rows, numbers that look like outliers, columns where the data type keeps changing, and column totals. The whole audit runs in this browser tab — your file is never uploaded anywhere. By Shimran Alam.</p>
+  <p class="sub">A spreadsheet audit you can run on the spot. Paste CSV data or choose a CSV file, and Frame Perfect Finds checks it for missing values, duplicate rows, numbers that look like outliers, columns where the data type keeps changing, and column totals. The whole audit runs in this browser tab — your file is never uploaded anywhere. By Shimran Alam.</p>
 
   <section class="card" aria-label="CSV input">
     <h2>1. Give it a spreadsheet (CSV)</h2>
@@ -113,7 +113,7 @@ tbody tr:hover{background-color:rgba(91,74,138,0.08)}
 
   <footer>
     <p>This is a client-side demo audit: it reads CSV only (export Excel or Sheets files to CSV first), and its checks are heuristics, not a substitute for reviewing the numbers yourself. Nothing you paste or open here leaves your device.</p>
-    <p>© 2026 Shimran Alam</p>
+    <p>© 2026 Eleanor Ridge</p>
   </footer>
 </div>
 <script>
@@ -250,7 +250,7 @@ tbody tr:hover{background-color:rgba(91,74,138,0.08)}
           (p.min===null?"—":fmt(p.min))+"</td><td>"+(p.max===null?"—":fmt(p.max))+"</td></tr>";
       }).join("")+"</tbody></table>";
 
-    var lines=["Eleanor Ridge — spreadsheet audit","By Shimran Alam","",
+    var lines=["Frame Perfect Finds — spreadsheet audit","By Eleanor Ridge","",
       "Rows: "+res.rowCount+"  Columns: "+res.header.length+"  Missing cells: "+res.missingTotal,"",
       "Findings ("+sorted.length+"):"];
     if(sorted.length)sorted.forEach(function(f){lines.push("- ["+f.sev+"] "+f.text)});
@@ -299,7 +299,7 @@ tbody tr:hover{background-color:rgba(91,74,138,0.08)}
     var blob=new Blob([lastReport],{type:"text/plain"});
     var a=document.createElement("a");
     a.href=URL.createObjectURL(blob);
-    a.download="eleanor-ridge-audit-report.txt";
+    a.download="frame-perfect-finds-audit-report.txt";
     document.body.appendChild(a);a.click();a.remove();
     setTimeout(function(){URL.revokeObjectURL(a.href)},2000);
   });
