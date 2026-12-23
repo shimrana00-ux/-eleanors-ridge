@@ -1,0 +1,59 @@
+name: Validate Frame Perfect Finds
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Syntax-check inline JavaScript
+        run: |
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+          from pathlib import Path
+
+          class InlineScripts(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.active = False
+                  self.current = []
+                  self.scripts = []
+              def handle_starttag(self, tag, attrs):
+                  if tag == "script" and not dict(attrs).get("src"):
+                      self.active = True
+                      self.current = []
+              def handle_data(self, data):
+                  if self.active:
+                      self.current.append(data)
+              def handle_endtag(self, tag):
+                  if tag == "script" and self.active:
+                      self.scripts.append("".join(self.current))
+                      self.active = False
+
+          parser = InlineScripts()
+          parser.feed(Path("index.html").read_text(encoding="utf-8"))
+          if not parser.scripts:
+              raise SystemExit("No inline JavaScript found")
+          Path("/tmp/inline-scripts.js").write_text(
+              "\n;\n".join(parser.scripts), encoding="utf-8"
+          )
+          PY
+          node --check /tmp/inline-scripts.js
+      - name: Check brand and privacy messaging
+        run: |
+          grep -q 'Frame Perfect Finds' index.html
+          grep -q 'Eleanor Ridge' README.md
+          grep -q 'never uploaded' index.html
+          ! grep -qi 'Shimran Alam' index.html README.md
