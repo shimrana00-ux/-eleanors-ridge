@@ -53,7 +53,8 @@ jobs:
           node --check /tmp/inline-scripts.js
       - name: Check brand and privacy messaging
         run: |
-          grep -q 'Frame Perfect Finds' index.html
+          grep -q 'Frame Perfect Finds | Spreadsheet Auditor' index.html
+          grep -q 'By Eleanor Ridge' index.html
           grep -q 'Eleanor Ridge' README.md
           grep -q 'never uploaded' index.html
           ! grep -qi 'Shimran Alam' index.html README.md
