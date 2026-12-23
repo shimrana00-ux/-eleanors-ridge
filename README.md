@@ -1,6 +1,10 @@
 # Frame Perfect Finds
 
-A free, browser-based spreadsheet audit utility from Eleanor Ridge. Paste CSV data or open a CSV file to identify missing values, duplicate rows, outliers, and potential type inconsistencies.
+A free, browser-based spreadsheet audit utility from Eleanor Ridge.
+
+**Live app:** https://shimrana00-ux.github.io/-eleanors-ridge/
+
+Paste CSV data or open a CSV file to identify missing values, duplicate rows, outliers, and potential type inconsistencies.
 
 ## Features
 
