@@ -51,6 +51,12 @@ jobs:
           )
           PY
           node --check /tmp/inline-scripts.js
+      - name: Install browser test runtime
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+      - name: Exercise CSV audit and report export
+        run: node tests/smoke.cjs
       - name: Check brand and privacy messaging
         run: |
           grep -q 'Frame Perfect Finds | Spreadsheet Auditor' index.html
